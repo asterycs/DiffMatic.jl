@@ -45,8 +45,12 @@ end
 
 function diff(arg::UnaryOperation{Abs}, wrt::Variable)
     outer = replace_bound_letters(arg.arg, wrt)
+    d = diff(arg.arg, wrt)
 
-    return BinaryOperation{Mult}(UnaryOperation{Sgn}(outer), diff(arg.arg, wrt))
+    return BinaryOperation{Mult}(
+        replace_colliding_letters(UnaryOperation{Sgn}(outer), d, wrt),
+        d,
+    )
 end
 
 function diff(arg::UnaryOperation{Sgn}, wrt::Variable)
@@ -57,34 +61,52 @@ end
 
 function diff(arg::UnaryOperation{Sin}, wrt::Variable)
     outer = replace_bound_letters(arg.arg, wrt)
+    d = diff(arg.arg, wrt)
 
-    return BinaryOperation{Mult}(UnaryOperation{Cos}(outer), diff(arg.arg, wrt))
+    return BinaryOperation{Mult}(
+        replace_colliding_letters(UnaryOperation{Cos}(outer), d, wrt),
+        d,
+    )
 end
 
 function diff(arg::UnaryOperation{Cos}, wrt::Variable)
     outer = replace_bound_letters(arg.arg, wrt)
+    d = diff(arg.arg, wrt)
 
-    return BinaryOperation{Mult}(-UnaryOperation{Sin}(outer), diff(arg.arg, wrt))
+    return BinaryOperation{Mult}(
+        -replace_colliding_letters(UnaryOperation{Sin}(outer), d, wrt),
+        d,
+    )
 end
 
 function diff(arg::UnaryOperation{Log}, wrt::Variable)
     outer = replace_bound_letters(arg.arg, wrt)
+    d = diff(arg.arg, wrt)
 
-    return BinaryOperation{Mult}(Power(outer, -1), diff(arg.arg, wrt))
+    return BinaryOperation{Mult}(replace_colliding_letters(Power(outer, -1), d, wrt), d)
 end
 
 function diff(arg::UnaryOperation{Exp}, wrt::Variable)
     outer = replace_bound_letters(arg.arg, wrt)
+    d = diff(arg.arg, wrt)
 
-    return BinaryOperation{Mult}(UnaryOperation{Exp}(outer), diff(arg.arg, wrt))
+    return BinaryOperation{Mult}(
+        replace_colliding_letters(UnaryOperation{Exp}(outer), d, wrt),
+        d,
+    )
 end
 
 function diff(arg::Power, wrt::Variable)
     outer = replace_bound_letters(arg.base, wrt)
+    d = diff(arg.base, wrt)
 
     return BinaryOperation{Mult}(
-        BinaryOperation{Mult}(arg.exponent, Power(outer, arg.exponent - 1)),
-        diff(arg.base, wrt),
+        replace_colliding_letters(
+            BinaryOperation{Mult}(arg.exponent, Power(outer, arg.exponent - 1)),
+            d,
+            wrt,
+        ),
+        d,
     )
 end
 
