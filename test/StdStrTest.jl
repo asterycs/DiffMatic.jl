@@ -41,9 +41,9 @@ using LinearAlgebra: tr, diag, diagm, norm, I
     @test to_std(gradient(sum(x .^ 3), x)) == "3x²"
     @test to_std(gradient(sum(x)^2, x)) == "2sum(xᵀ)vec(1)"
     @test to_std(gradient(sum(x .^ 2)^2, x)) == "2sum(xᵀ²)2x"
-    @test to_std(gradient(sum((x + y) .^ 2), x)) == "2(x + y)"
+    @test to_std(gradient(sum((x + y) .^ 2), x)) == "2x + 2y"
     @test to_std(gradient(sum((x .* y) .^ 2), x)) == "2(y ⊙ x ⊙ y)" # TODO: Fold the y:s
-    @test to_std(gradient(sum((A * x - y) .^ 2), x)) == "2(AᵀAx - Aᵀy)" # TODO: Would be less work to factor out At
+    @test to_std(gradient(sum((A * x - y) .^ 2), x)) == "2AᵀAx - 2Aᵀy" # TODO: Would be less work to factor out At
     @test to_std(gradient(log.(x)'*x, x)) == "vec(1) + log(x)"
     @test to_std(gradient(log.(x)'*log.(x), x)) == "2(log(x) ⊘ x)"
     @test to_std(gradient((x' * A * x) ^ (-2), x)) == "(-2)(xᵀAᵀx)⁻³Aᵀx + (-2)(xᵀAᵀx)⁻³Ax"
@@ -222,7 +222,7 @@ end
     @test to_std(hessian(2 * x' * A * x, x)) == "2Aᵀ + 2A"
     @test to_std(hessian(2 * x' * x, x)) == "4I"
     @test to_std(hessian(sin(cos(x' * A * B' * x)), x)) ==
-          "(-1)sin(xᵀBAᵀx)cos(cos(xᵀBAᵀx))BAᵀ + (-1)cos(cos(xᵀBAᵀx))BAᵀxcos(xᵀBAᵀx)xᵀABᵀ + (-1)cos(cos(xᵀBAᵀx))BAᵀxcos(xᵀBAᵀx)xᵀBAᵀ + (-1)sin(xᵀBAᵀx)BAᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀABᵀ + (-1)sin(xᵀBAᵀx)BAᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀBAᵀ + (-1)sin(xᵀBAᵀx)cos(cos(xᵀBAᵀx))ABᵀ + (-1)cos(cos(xᵀBAᵀx))ABᵀxcos(xᵀBAᵀx)xᵀABᵀ + (-1)cos(cos(xᵀBAᵀx))ABᵀxcos(xᵀBAᵀx)xᵀBAᵀ + (-1)sin(xᵀBAᵀx)ABᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀABᵀ + (-1)sin(xᵀBAᵀx)ABᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀBAᵀ"
+          "(-1)sin(xᵀBAᵀx)cos(cos(xᵀBAᵀx))BAᵀ + cos(cos(xᵀBAᵀx))(-1)BAᵀxcos(xᵀBAᵀx)xᵀABᵀ + cos(cos(xᵀBAᵀx))(-1)BAᵀxcos(xᵀBAᵀx)xᵀBAᵀ + (-1)sin(xᵀBAᵀx)BAᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀABᵀ + (-1)sin(xᵀBAᵀx)BAᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀBAᵀ + (-1)sin(xᵀBAᵀx)cos(cos(xᵀBAᵀx))ABᵀ + cos(cos(xᵀBAᵀx))(-1)ABᵀxcos(xᵀBAᵀx)xᵀABᵀ + cos(cos(xᵀBAᵀx))(-1)ABᵀxcos(xᵀBAᵀx)xᵀBAᵀ + (-1)sin(xᵀBAᵀx)ABᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀABᵀ + (-1)sin(xᵀBAᵀx)ABᵀxsin(xᵀBAᵀx)sin(cos(xᵀBAᵀx))xᵀBAᵀ"
     @test to_std(hessian(x' * sin.(A * x), x)) ==
           "diagm(cos(Ax))A + Aᵀdiagm(cos(Ax)) + (-1)Aᵀdiagm(x ⊙ sin(Ax))A"
     @test to_std(hessian(tr(A), x)) == "mat(0)ᵀ" # TODO: Drop the transpose
@@ -255,7 +255,7 @@ end
 
     # Two nodes joined by an edge, so two 'diagm's in the same term, and a term that collapses into a pendant of its neighbour.
     @test to_std(hessian(sin.(A * x)' * B * cos.(C * x), x)) ==
-          "(-1)(Cᵀdiagm(sin(Cx))Bᵀdiagm(cos(Ax))A + Cᵀdiagm(Bᵀsin(Ax) ⊙ cos(Cx))C) + (-1)Aᵀdiagm(Bcos(Cx) ⊙ sin(Ax))A + (-1)Aᵀdiagm(cos(Ax))Bdiagm(sin(Cx))C"
+          "(-1)Cᵀdiagm(sin(Cx))Bᵀdiagm(cos(Ax))A + (-1)Cᵀdiagm(Bᵀsin(Ax) ⊙ cos(Cx))C + (-1)Aᵀdiagm(Bcos(Cx) ⊙ sin(Ax))A + (-1)Aᵀdiagm(cos(Ax))Bdiagm(sin(Cx))C"
 
 end
 
