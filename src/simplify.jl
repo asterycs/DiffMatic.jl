@@ -24,13 +24,151 @@ function simplify(arg::BinaryOperation{Op}) where {Op}
 end
 
 function simplify(arg::BinaryOperation{Mult})
-    a1 = simplify(evaluate(arg.arg1))
-    a2 = simplify(evaluate(arg.arg2))
-    rewritten = graph_rewrite(a1, a2, unique(get_free_indices(arg)))
+    renamed = rename_unary_deltas(arg)
+    a1 = simplify(evaluate(renamed.arg1))
+    a2 = simplify(evaluate(renamed.arg2))
+    rewritten = graph_rewrite(a1, a2, unique(get_free_indices(renamed)))
     if !isnothing(rewritten)
         return rewritten
     end
     return evaluate(simplify(Mult(), a1, a2))
+end
+
+# Rename delta-pinned indices across unary functions.
+# Example: cos(x₅δ₅⁸)y⁵ -> cos(x⁸)y⁸.
+function rename_unary_deltas(arg::BinaryOperation{Mult})
+    free_letters = Set(i.letter for i ∈ get_free_indices(arg))
+    factors = collect_factors(arg)
+
+    for k ∈ eachindex(factors)
+        unary = factors[k]
+
+        if !(unary isa UnaryOperation)
+            continue
+        end
+
+        inner = collect_factors(unary.arg)
+
+        for δ ∈ [f for f ∈ inner if f isa KrD]
+            ids = δ.indices
+            i_free = ids[1].letter ∈ free_letters
+            j_free = ids[2].letter ∈ free_letters
+
+            if !(i_free ⊻ j_free)
+                continue
+            end
+
+            onto = i_free ? ids[1] : ids[2]
+            from_letter = i_free ? ids[2].letter : ids[1].letter
+
+            # Every bound letter will be renamed to the pinned letter.
+            occurrences =
+                [i for g ∈ factors for i ∈ get_indices(g) if i.letter == onto.letter]
+
+            if length(occurrences) != 1
+                continue
+            end
+
+            # No other delta may touch the bound letter: the rename below rewrites
+            # every index on that letter, including indices inside other deltas.
+            krd_count = count(
+                d ->
+                    d isa KrD && from_letter ∈ (d.indices[1].letter, d.indices[2].letter),
+                (d for g ∈ factors for d ∈ deep_factors(g)),
+            )
+
+            if krd_count != 1
+                continue
+            end
+
+            # No leaf carries the bound letter twice (renaming would collide
+            # two indices on it).
+            leaves = (d for g ∈ factors for d ∈ deep_factors(g))
+            if any(
+                leaf -> count(i -> i.letter == from_letter, get_indices(leaf)) > 1,
+                leaves,
+            )
+                continue
+            end
+
+            rest = [f for f ∈ inner if !(f isa KrD && f == δ)]
+
+            if isempty(rest)
+                continue
+            end
+
+            new_unary = UnaryOperation{typeof(unary).parameters[1]}(
+                to_binary_operation(Mult(), rest),
+            )
+
+            new_factors = copy(factors)
+            new_factors[k] = new_unary
+
+            for m ∈ eachindex(new_factors)
+                g = new_factors[m]
+
+                for i ∈ get_indices(g)
+                    if i.letter == from_letter
+                        g = update_index(g, i, onto; allow_shape_change = true)
+                    end
+                end
+
+                new_factors[m] = g
+            end
+
+            renamed = to_binary_operation(Mult(), new_factors)
+
+            # TODO: Remove this check once the new standardization is in place.
+            if issetequal(get_free_indices(renamed), get_free_indices(arg)) &&
+               standard_shape_leaves(renamed)
+                return renamed
+            end
+
+            return arg
+        end
+    end
+
+    return arg
+end
+
+function standard_shape_leaves(arg::Union{Variable,Literal,KrD,Zero})
+    return is_standard_form(arg)
+end
+
+function standard_shape_leaves(arg::Real)
+    return true
+end
+
+function standard_shape_leaves(arg::UnaryOperation{Op}) where {Op}
+    return standard_shape_leaves(arg.arg)
+end
+
+function standard_shape_leaves(arg::Power)
+    return standard_shape_leaves(arg.base)
+end
+
+function standard_shape_leaves(arg::BinaryOperation)
+    return standard_shape_leaves(arg.arg1) && standard_shape_leaves(arg.arg2)
+end
+
+function deep_factors(arg::Real)
+    return Any[]
+end
+
+function deep_factors(arg::Union{Variable,Literal,KrD,Zero})
+    return Any[arg]
+end
+
+function deep_factors(arg::UnaryOperation{Op}) where {Op}
+    return deep_factors(arg.arg)
+end
+
+function deep_factors(arg::Power)
+    return deep_factors(arg.base)
+end
+
+function deep_factors(arg::BinaryOperation)
+    return [deep_factors(arg.arg1); deep_factors(arg.arg2)]
 end
 
 function to_binary_operation(op::Op, terms::AbstractArray) where {Op}
