@@ -38,14 +38,13 @@ dc = DiffMatic
 
     e = (y .* z)' * x
 
-    expected = dc.BinaryOperation{dc.Mult}(Variable("y", Lower(1)), Variable("x", Lower(1)))
+    upper = dc.BinaryOperation{dc.Mult}(Variable("y", Upper(1)), Variable("x", Upper(1)))
+    lower = dc.BinaryOperation{dc.Mult}(Variable("y", Lower(1)), Variable("x", Lower(1)))
 
-    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))), expected)
-
-    expected = dc.BinaryOperation{dc.Mult}(Variable("y", Upper(1)), Variable("x", Upper(1)))
-    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
-    @test equivalent(dc.simplify(dc.diff(e', Variable("z", Upper(9)))), expected)
-    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
+    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))), lower)
+    @test equivalent(dc.evaluate(dc.simplify(dc.diff(e, Variable("z", Upper(9)))')), upper) # TODO: Remove the outer evaluate
+    @test equivalent(dc.simplify(dc.diff(e', Variable("z", Upper(9)))), lower)
+    @test equivalent(dc.evaluate(dc.simplify(dc.diff(e, Variable("z", Upper(9)))')), upper)
 end
 
 @testset "KrD collapsed correctly on element wise multiplications (mirrored)" begin
@@ -55,14 +54,13 @@ end
 
     e = x' * (y .* z)
 
-    expected = dc.BinaryOperation{dc.Mult}(Variable("y", Lower(1)), Variable("x", Lower(1)))
+    upper = dc.BinaryOperation{dc.Mult}(Variable("y", Upper(1)), Variable("x", Upper(1)))
+    lower = dc.BinaryOperation{dc.Mult}(Variable("y", Lower(1)), Variable("x", Lower(1)))
 
-    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))), expected)
-
-    expected = dc.BinaryOperation{dc.Mult}(Variable("y", Upper(1)), Variable("x", Upper(1)))
-    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
-    @test equivalent(dc.simplify(dc.diff(e', Variable("z", Upper(9)))), expected)
-    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
+    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))), lower)
+    @test equivalent(dc.evaluate(dc.simplify(dc.diff(e, Variable("z", Upper(9)))')), upper) # TODO: Remove the outer evaluate
+    @test equivalent(dc.simplify(dc.diff(e', Variable("z", Upper(9)))), lower)
+    @test equivalent(dc.evaluate(dc.simplify(dc.diff(e, Variable("z", Upper(9)))')), upper)
 end
 
 @testset "simplify preserves the free indices" begin
