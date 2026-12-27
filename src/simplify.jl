@@ -23,6 +23,16 @@ function simplify(arg::BinaryOperation{Op}) where {Op}
     return simplified
 end
 
+function simplify(arg::BinaryOperation{Mult})
+    a1 = simplify(evaluate(arg.arg1))
+    a2 = simplify(evaluate(arg.arg2))
+    rewritten = graph_rewrite(a1, a2, unique(get_free_indices(arg)))
+    if !isnothing(rewritten)
+        return rewritten
+    end
+    return evaluate(simplify(Mult(), a1, a2))
+end
+
 function to_binary_operation(op::Op, terms::AbstractArray) where {Op}
     if length(terms) == 1
         return first(terms)

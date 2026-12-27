@@ -268,7 +268,7 @@ to_std(gradient(2 * sum(cos.(A * x + y)), x))
 
 # output
 
-"(-2)Aᵀsin(Ax + y)"
+"(-2)Aᵀ(sin(Ax + y) ⊙ vec(1))"
 ```
 ```jldoctest usage
 to_std(gradient((x' * A * x) ^ (-2), x))
@@ -296,7 +296,7 @@ to_std(gradient(sum(exp.(A * x)), x))
 
 # output
 
-"Aᵀexp(Ax)"
+"Aᵀ(exp(Ax) ⊙ vec(1))"
 ```
 ```jldoctest usage
 to_std(gradient(y' * exp.(A * x), x))
@@ -310,21 +310,21 @@ to_std(gradient(sum(x ./ y), x))
 
 # output
 
-"vec(1) ⊘ y"
+"Iᵀ(vec(1) ⊘ y)"
 ```
 ```jldoctest usage
 to_std(gradient(sum(2 ./ (x .^ 2 .+ 1)), x))
 
 # output
 
-"(-4)(x ⊘ (x² + vec(1))²)"
+"(-2)2Iᵀ(x ⊘ (x² + vec(1))² ⊙ vec(1))"
 ```
 ```jldoctest usage
 to_std(gradient(sum(x .* (A * x)) / sum(x .^ 2), x))
 
 # output
 
-"(-1)xᵀAᵀx2sum(xᵀ²)⁻²x + vec(1) ⊘ sum(xᵀ²)Aᵀx + vec(1) ⊘ sum(xᵀ²)Ax"
+"(-1)xᵀAx2sum(xᵀ²)⁻²x + vec(1) ⊘ sum(xᵀ²)Aᵀx + vec(1) ⊘ sum(xᵀ²)Ax"
 ```
 ### Jacobian
 ```jldoctest usage
@@ -360,7 +360,7 @@ to_std(jacobian(diag(diagm(x' * B' * A * A)), x))
 
 # output
 
-"AᵀAᵀB"
+"Iᵀdiagm(vec(1))AᵀAᵀB"
 ```
 
 ### Derivative

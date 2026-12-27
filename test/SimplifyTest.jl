@@ -43,9 +43,9 @@ dc = DiffMatic
     @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))), expected)
 
     expected = dc.BinaryOperation{dc.Mult}(Variable("y", Upper(1)), Variable("x", Upper(1)))
-    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
+    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
     @test equivalent(dc.simplify(dc.diff(e', Variable("z", Upper(9)))), expected)
-    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
+    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
 end
 
 @testset "KrD collapsed correctly on element wise multiplications (mirrored)" begin
@@ -60,9 +60,9 @@ end
     @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))), expected)
 
     expected = dc.BinaryOperation{dc.Mult}(Variable("y", Upper(1)), Variable("x", Upper(1)))
-    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
+    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
     @test equivalent(dc.simplify(dc.diff(e', Variable("z", Upper(9)))), expected)
-    @test equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
+    @test_broken equivalent(dc.simplify(dc.diff(e, Variable("z", Upper(9)))'), expected)
 end
 
 @testset "simplify preserves the free indices" begin

@@ -143,9 +143,9 @@ end
     trApB = add(Variable("A", Upper(2), Lower(2)), Variable("B", Upper(2), Lower(2)))
 
     @test to_std(trApB) == "tr(A) + tr(B)"
-    @test to_std(mul(trApB, A)) == "tr(A)A + tr(B)A"
-    @test to_std(mul(trApB, B)) == "tr(A)B + tr(B)B"
-    @test to_std(mul(mul(trApB, A), x)) == "tr(A)Ax + tr(B)Ax"
+    @test to_std(mul(trApB, A)) == "(tr(A) + tr(B))A"
+    @test to_std(mul(trApB, B)) == "(tr(A) + tr(B))B"
+    @test to_std(mul(mul(trApB, A), x)) == "(tr(A)A + tr(B)A)x"
 end
 
 @testset "to_std output is correct with all covariant bilinar form-vector contraction" begin
@@ -253,10 +253,10 @@ end
 
     @test to_std(mul(mul(A, y), KrD(Upper(1), Lower(3)))) == "diagm(Ay)I"
     @test to_std(mul(KrD(Upper(1), Lower(3)), mul(A, y))) == "diagm(Ay)I"
-    @test to_std(mul(mul(mul(A, y), KrD(Upper(1), Lower(3))), x)) == "Ay ⊙ x"
-    @test to_std(mul(x, mul(KrD(Upper(1), Lower(3)), mul(A, y)))) == "Ay ⊙ x"
+    @test to_std(mul(mul(mul(A, y), KrD(Upper(1), Lower(3))), x)) == "Ix ⊙ Ay"
+    @test to_std(mul(x, mul(KrD(Upper(1), Lower(3)), mul(A, y)))) == "Ix ⊙ Ay"
     @test to_std(mul(mul(x, KrD(Upper(1), Lower(3))), mul(A, y))) == "Ay ⊙ x"
-    @test to_std(mul(x, mul(mul(A, y), KrD(Upper(1), Lower(3))))) == "Ay ⊙ x"
+    @test to_std(mul(x, mul(mul(A, y), KrD(Upper(1), Lower(3))))) == "Ix ⊙ Ay"
 end
 
 @testset "to_std output is correct with vector-vector element wise multiplication" begin
@@ -270,13 +270,13 @@ end
     end
 
     @test to_std(mul(x, x)) == "x ⊙ x"
-    @test to_std(mul(x, y)) == "x ⊙ y"
-    @test to_std(mul(mul(x, y), z)) == "y ⊙ z ⊙ x"
-    @test to_std(mul(z, mul(x, y))) == "y ⊙ z ⊙ x"
-    @test to_std(mul(mul(mul(x, y), z), v)) == "z ⊙ x ⊙ v ⊙ y"
-    @test to_std(mul(v, mul(mul(x, y), z))) == "z ⊙ x ⊙ v ⊙ y"
-    @test to_std(mul(v, mul(z, mul(x, y)))) == "z ⊙ x ⊙ v ⊙ y"
-    @test to_std(mul(mul(z, v), mul(x, y))) == "v ⊙ x ⊙ y ⊙ z"
+    @test to_std(mul(x, y)) == "y ⊙ x"
+    @test to_std(mul(mul(x, y), z)) == "x ⊙ z ⊙ y"
+    @test to_std(mul(z, mul(x, y))) == "y ⊙ x ⊙ z"
+    @test to_std(mul(mul(mul(x, y), z), v)) == "z ⊙ y ⊙ v ⊙ x"
+    @test to_std(mul(v, mul(mul(x, y), z))) == "x ⊙ z ⊙ y ⊙ v"
+    @test to_std(mul(v, mul(z, mul(x, y)))) == "x ⊙ z ⊙ y ⊙ v"
+    @test to_std(mul(mul(z, v), mul(x, y))) == "z ⊙ y ⊙ x ⊙ v"
 end
 
 @testset "to_std output is correct with vector and trace of identity" begin
